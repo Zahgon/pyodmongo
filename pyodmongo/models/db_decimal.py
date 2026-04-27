@@ -22,12 +22,11 @@ class DbDecimal(Decimal):
         return super().__new__(cls, value)
 
     def to_scale(self, scale: int):
-        quantizer = Decimal("0." + ("0" * scale))
-        return self.quantize(quantizer)
+        pass
 
     @classmethod
     def validate(cls, v, _: ValidationInfo):
-        return cls(v)
+        pass
 
     @classmethod
     def __get_pydantic_core_schema__(

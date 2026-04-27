@@ -23,9 +23,4 @@ class SortOperator(BaseModel):
     operators: tuple[tuple[DbField, int], ...]
 
     def to_dict(self):
-        dct = {}
-        for operator in self.operators:
-            if operator[1] not in (1, -1):
-                raise ValueError("Only values 1 ascending and -1 descending are valid")
-            dct[operator[0].path_str] = operator[1]
-        return dct
+        pass

@@ -57,12 +57,7 @@ class _Engine:
         Returns:
             dict: The constructed query dictionary.
         """
-        if not is_subclass(class_to_verify=query.__class__, subclass=QueryOperator):
-            raise TypeError(
-                'query argument must be a valid query operator from pyodmongo.queries. If you really need to make a very specific query, use "raw_query" argument'
-            )
-        raw_query = {} if not raw_query else raw_query
-        return query.to_dict() if query else raw_query
+        pass
 
     def _sort(self, sort: QueryOperator, raw_sort: dict) -> dict:
         """
@@ -75,12 +70,7 @@ class _Engine:
         Returns:
             dict: The constructed sort dictionary.
         """
-        if sort and (type(sort) != SortOperator):
-            raise TypeError(
-                'sort argument must be a SortOperator from pyodmongo.queries. If you really need to make a very specific sort, use "raw_sort" argument'
-            )
-        raw_sort = {} if not raw_sort else raw_sort
-        return sort.to_dict() if sort else raw_sort
+        pass
 
     def _set_tz_info(self, tz_info: timezone):
         """
@@ -92,7 +82,7 @@ class _Engine:
         Returns:
             timezone: The set timezone information.
         """
-        return tz_info if tz_info else self._tz_info
+        pass
 
     def _update_many_operation(
         self, obj: Type[Model], query_dict: dict, now, upsert: bool, populate: bool
@@ -108,16 +98,7 @@ class _Engine:
         Returns:
             UpdateMany: The UpdateMany operation.
         """
-        dct = consolidate_dict(obj=obj, dct={}, populate=populate)
-        find_filter = query_dict or {"_id": ObjectId(dct.get("_id"))}
-        dct[obj.__class__.updated_at.field_alias] = now
-        dct.pop("_id")
-        dct.pop(obj.__class__.created_at.field_alias)
-        to_save = {
-            "$set": dct,
-            "$setOnInsert": {obj.__class__.created_at.field_alias: now},
-        }
-        return UpdateMany(filter=find_filter, update=to_save, upsert=upsert)
+        pass
 
     def _create_delete_operations_list(
         self, query: QueryOperator, raw_query: dict, delete_one: bool
@@ -133,10 +114,7 @@ class _Engine:
         Returns:
             list: The list of delete operations.
         """
-        query = self._query(query=query, raw_query=raw_query)
-        if delete_one:
-            return [DeleteOne(filter=query)]
-        return [DeleteMany(filter=query)]
+        pass
 
     def _create_save_operations_list(
         self,
@@ -157,28 +135,7 @@ class _Engine:
         Returns:
             tuple: A tuple containing indexes, operations, and the current datetime.
         """
-        operations = {}
-        indexes = {}
-        query = self._query(query=query, raw_query=raw_query)
-        now = datetime.now(self._tz_info)
-        now = now.replace(microsecond=int(now.microsecond / 1000) * 1000)
-        for obj in objs:
-            obj: Model
-            operation = self._update_many_operation(
-                obj=obj, query_dict=query, now=now, upsert=upsert, populate=populate
-            )
-            collection_name = obj._collection
-            try:
-                operations[collection_name] += [operation]
-            except KeyError:
-                operations[collection_name] = [operation]
-
-            try:
-                obj_indexes = obj._indexes
-            except AttributeError:
-                obj_indexes = obj._init_indexes
-            indexes[collection_name] = obj_indexes
-        return indexes, operations, now
+        pass
 
     def _after_save(
         self, result: BulkWriteResult, objs: list[Model], collection_name: str, now
@@ -192,13 +149,7 @@ class _Engine:
             collection_name (str): The name of the collection.
             now (datetime): The current datetime.
         """
-        objs_from_collection = list(
-            filter(lambda x: x._collection == collection_name, objs)
-        )
-        for index, obj_id in result.upserted_ids.items():
-            objs_from_collection[index].id = Id(obj_id)
-            objs_from_collection[index].created_at = now
-            objs_from_collection[index].updated_at = now
+        pass
 
     def _db_response(self, result: BulkWriteResult):
         """
@@ -210,15 +161,7 @@ class _Engine:
         Returns:
             DbResponse: The database response object.
         """
-        return DbResponse(
-            acknowledged=result.acknowledged,
-            deleted_count=result.deleted_count,
-            inserted_count=result.inserted_count,
-            matched_count=result.matched_count,
-            modified_count=result.modified_count,
-            upserted_count=result.upserted_count,
-            upserted_ids=result.upserted_ids,
-        )
+        pass
 
     def _aggregate_cursor(
         self,
@@ -237,12 +180,7 @@ class _Engine:
         Returns:
             CommandCursor: The aggregation cursor.
         """
-        tz_info = self._set_tz_info(tz_info=tz_info)
-        tz_aware = True if tz_info else False
-        collection = self._db[Model._collection].with_options(
-            codec_options=CodecOptions(tz_aware=tz_aware, tzinfo=tz_info)
-        )
-        return collection.aggregate(pipeline)
+        pass
 
     def _aggregate_pipeline(
         self,
@@ -273,24 +211,7 @@ class _Engine:
         Returns:
             tuple: A tuple containing the pipeline, query, and sort dictionaries.
         """
-        query = self._query(query=query, raw_query=raw_query)
-        sort = self._sort(sort=sort, raw_sort=raw_sort)
-        return (
-            mount_base_pipeline(
-                Model=Model,
-                query=query,
-                sort=sort,
-                populate=populate,
-                pipeline=pipeline,
-                populate_db_fields=populate_db_fields,
-                paginate=paginate,
-                current_page=current_page,
-                docs_per_page=docs_per_page,
-                no_paginate_limit=no_paginate_limit,
-            ),
-            query,
-            sort,
-        )
+        pass
 
 
 class AsyncDbEngine(_Engine):
@@ -325,22 +246,7 @@ class AsyncDbEngine(_Engine):
         Args:
             obj_list (list[DbModel]): The list of database model objects.
         """
-        response = {}
-        indexes, operations, now = self._create_save_operations_list(
-            objs=obj_list, query=None, raw_query=None, upsert=True, populate=populate
-        )
-        for collection_name, index_list in indexes.items():
-            if index_list:
-                await self._db[collection_name].create_indexes(index_list)
-        for collection_name, operation_list in operations.items():
-            result: BulkWriteResult = await self._db[collection_name].bulk_write(
-                operation_list
-            )
-            self._after_save(
-                result=result, objs=obj_list, collection_name=collection_name, now=now
-            )
-            response[collection_name] = self._db_response(result=result)
-        return response
+        pass
 
     async def save(
         self,
@@ -361,25 +267,7 @@ class AsyncDbEngine(_Engine):
         Returns:
             DbResponse: The database response object.
         """
-        indexes, operations, now = self._create_save_operations_list(
-            objs=[obj],
-            query=query,
-            raw_query=raw_query,
-            upsert=upsert,
-            populate=populate,
-        )
-        collection_name = obj._collection
-        index_list = indexes[collection_name]
-        if index_list:
-            await self._db[collection_name].create_indexes(index_list)
-        operation_list = operations[collection_name]
-        result: BulkWriteResult = await self._db[collection_name].bulk_write(
-            operation_list
-        )
-        self._after_save(
-            result=result, objs=[obj], collection_name=collection_name, now=now
-        )
-        return self._db_response(result=result)
+        pass
 
     async def find_one(
         self,
@@ -416,29 +304,7 @@ class AsyncDbEngine(_Engine):
             The matched document as a model instance or a dictionary, or None if no
             document is found.
         """
-        pipeline, _, _ = self._aggregate_pipeline(
-            Model=Model,
-            query=query,
-            raw_query=raw_query,
-            sort=sort,
-            raw_sort=raw_sort,
-            populate=populate,
-            pipeline=pipeline,
-            populate_db_fields=populate_db_fields,
-            paginate=False,
-            current_page=1,
-            docs_per_page=1,
-            no_paginate_limit=1,
-        )
-        cursor = self._aggregate_cursor(Model=Model, pipeline=pipeline, tz_info=tz_info)
-        if as_dict:
-            result = await cursor.to_list(length=None)
-        else:
-            result = [Model(**doc) async for doc in cursor]
-        try:
-            return result[0]
-        except IndexError:
-            return None
+        pass
 
     async def find_many(
         self,
@@ -482,48 +348,7 @@ class AsyncDbEngine(_Engine):
         Returns:
             A list of documents or a ResponsePaginate object with the paginated results.
         """
-        pipeline, query, _ = self._aggregate_pipeline(
-            Model=Model,
-            query=query,
-            raw_query=raw_query,
-            sort=sort,
-            raw_sort=raw_sort,
-            populate=populate,
-            pipeline=pipeline,
-            populate_db_fields=populate_db_fields,
-            paginate=paginate,
-            current_page=current_page,
-            docs_per_page=docs_per_page,
-            no_paginate_limit=no_paginate_limit,
-        )
-
-        async def _result():
-            cursor = self._aggregate_cursor(
-                Model=Model, pipeline=pipeline, tz_info=tz_info
-            )
-            if as_dict:
-                result = await cursor.to_list(length=None)
-            else:
-                result = [Model(**doc) async for doc in cursor]
-            return result
-
-        if not paginate:
-            return await _result()
-
-        async def _count():
-            kwargs = {"hint": "_id_"} if not query else {}
-            return await self._db[Model._collection].count_documents(
-                filter=query, **kwargs
-            )
-
-        result, count = await gather(_result(), _count())
-        page_quantity = ceil(count / docs_per_page)
-        return ResponsePaginate(
-            current_page=current_page,
-            page_quantity=page_quantity,
-            docs_quantity=count,
-            docs=result,
-        )
+        pass
 
     async def delete(
         self,
@@ -544,12 +369,7 @@ class AsyncDbEngine(_Engine):
         Returns:
             DbResponse: The database response object.
         """
-        operations = self._create_delete_operations_list(
-            query=query, raw_query=raw_query, delete_one=delete_one
-        )
-        collection_name = Model._collection
-        result: BulkWriteResult = await self._db[collection_name].bulk_write(operations)
-        return self._db_response(result=result)
+        pass
 
 
 class DbEngine(_Engine):
@@ -584,22 +404,7 @@ class DbEngine(_Engine):
         Args:
             obj_list (list[DbModel]): The list of database model objects.
         """
-        response = {}
-        indexes, operations, now = self._create_save_operations_list(
-            objs=obj_list, query=None, raw_query=None, upsert=True, populate=populate
-        )
-        for collection_name, index_list in indexes.items():
-            if index_list:
-                self._db[collection_name].create_indexes(index_list)
-        for collection_name, operation_list in operations.items():
-            result: BulkWriteResult = self._db[collection_name].bulk_write(
-                operation_list
-            )
-            self._after_save(
-                result=result, objs=obj_list, collection_name=collection_name, now=now
-            )
-            response[collection_name] = self._db_response(result=result)
-        return response
+        pass
 
     def save(
         self,
@@ -620,23 +425,7 @@ class DbEngine(_Engine):
         Returns:
             DbResponse: The database response object.
         """
-        indexes, operations, now = self._create_save_operations_list(
-            objs=[obj],
-            query=query,
-            raw_query=raw_query,
-            upsert=upsert,
-            populate=populate,
-        )
-        collection_name = obj._collection
-        index_list = indexes[collection_name]
-        if index_list:
-            self._db[collection_name].create_indexes(index_list)
-        operation_list = operations[collection_name]
-        result: BulkWriteResult = self._db[collection_name].bulk_write(operation_list)
-        self._after_save(
-            result=result, objs=[obj], collection_name=collection_name, now=now
-        )
-        return self._db_response(result=result)
+        pass
 
     def find_one(
         self,
@@ -673,29 +462,7 @@ class DbEngine(_Engine):
             The matched document as a model instance or a dictionary, or None if no
             document is found.
         """
-        pipeline, _, _ = self._aggregate_pipeline(
-            Model=Model,
-            query=query,
-            raw_query=raw_query,
-            sort=sort,
-            raw_sort=raw_sort,
-            populate=populate,
-            pipeline=pipeline,
-            populate_db_fields=populate_db_fields,
-            paginate=False,
-            current_page=1,
-            docs_per_page=1,
-            no_paginate_limit=1,
-        )
-        cursor = self._aggregate_cursor(Model=Model, pipeline=pipeline, tz_info=tz_info)
-        if as_dict:
-            result = list(cursor)
-        else:
-            result = [Model(**doc) for doc in cursor]
-        try:
-            return result[0]
-        except IndexError:
-            return None
+        pass
 
     def find_many(
         self,
@@ -739,53 +506,7 @@ class DbEngine(_Engine):
         Returns:
             A list of documents or a ResponsePaginate object with the paginated results.
         """
-        pipeline, query, _ = self._aggregate_pipeline(
-            Model=Model,
-            query=query,
-            raw_query=raw_query,
-            sort=sort,
-            raw_sort=raw_sort,
-            populate=populate,
-            pipeline=pipeline,
-            populate_db_fields=populate_db_fields,
-            paginate=paginate,
-            current_page=current_page,
-            docs_per_page=docs_per_page,
-            no_paginate_limit=no_paginate_limit,
-        )
-
-        def _result():
-            cursor = self._aggregate_cursor(
-                Model=Model, pipeline=pipeline, tz_info=tz_info
-            )
-            if as_dict:
-                result = list(cursor)
-            else:
-                result = [Model(**doc) for doc in cursor]
-            return result
-
-        if not paginate:
-            return _result()
-
-        cursor = self._aggregate_cursor(Model=Model, pipeline=pipeline, tz_info=tz_info)
-
-        def _count():
-            kwargs = {"hint": "_id_"} if not query else {}
-            return self._db[Model._collection].count_documents(filter=query, **kwargs)
-
-        with ThreadPoolExecutor() as executor:
-            future_result = executor.submit(_result)
-            future_count = executor.submit(_count)
-            result = future_result.result()
-            count = future_count.result()
-
-        page_quantity = ceil(count / docs_per_page)
-        return ResponsePaginate(
-            current_page=current_page,
-            page_quantity=page_quantity,
-            docs_quantity=count,
-            docs=result,
-        )
+        pass
 
     def delete(
         self,
@@ -806,9 +527,4 @@ class DbEngine(_Engine):
         Returns:
             DbResponse: The database response object.
         """
-        operations = self._create_delete_operations_list(
-            query=query, raw_query=raw_query, delete_one=delete_one
-        )
-        collection_name = Model._collection
-        result: BulkWriteResult = self._db[collection_name].bulk_write(operations)
-        return self._db_response(result=result)
+        pass

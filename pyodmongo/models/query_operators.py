@@ -44,7 +44,7 @@ class ComparisonOperator(QueryOperator):
     value: Any
 
     def to_dict(self):
-        return {self.path_str: {self.operator: self.value}}
+        pass
 
 
 class _LogicalOperator(QueryOperator):
@@ -64,10 +64,7 @@ class _LogicalOperator(QueryOperator):
     operators: tuple[Any, ...]
 
     def to_dict(self):
-        acu_list = []
-        for op in self.operators:
-            acu_list.append(op.to_dict())
-        return {self.operator: acu_list}
+        pass
 
 
 class LogicalOperator(_LogicalOperator):
@@ -105,8 +102,4 @@ class ElemMatchOperator(QueryOperator):
     operators: tuple[Any, ...]
 
     def to_dict(self):
-        elem_match = {}
-        for op in self.operators:
-            for key, value in op.to_dict().items():
-                elem_match[key] = value
-        return {self.field.path_str: {"$elemMatch": elem_match}}
+        pass

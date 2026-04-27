@@ -70,27 +70,7 @@ class DbModel(BaseModel, metaclass=DbMeta):
         Returns:
             dict | list: The processed dictionary or list with modifications.
         """
-
-        if isinstance(data, dict):
-            if "_id" in data:
-                data["id"] = data.pop("_id")
-            for key, value in data.items():
-                if isinstance(value, dict):
-                    if not value:
-                        data[key] = None
-                    else:
-                        self.__replace_empty_dicts(value)
-                elif isinstance(value, list):
-                    data[key] = [
-                        (
-                            self.__replace_empty_dicts(item)
-                            if isinstance(item, dict)
-                            else item
-                        )
-                        for item in value
-                        if not (isinstance(item, dict) and not item)
-                    ]
-        return data
+        pass
 
     def __init__(self, **attrs):
         self.__replace_empty_dicts(attrs)
